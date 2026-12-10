@@ -8,7 +8,7 @@
 declare(strict_types=1);
 
 const DESTINO = 'contacto@salamandradigital.co';
-const EVALUACION = 'https://calendly.com/salamandrradigital/evaluacion';
+const EVALUACION = 'https://api.leadconnectorhq.com/widget/bookings/evaluacion-salamandradigital';
 const POLITICA = 'https://salamandradigital.co/privacidad';
 const MAX_ENVIOS = 5;          // por IP
 const VENTANA = 3600;          // segundos

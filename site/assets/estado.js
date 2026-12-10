@@ -3,7 +3,7 @@
 // No usa cookies ni almacenamiento del navegador.
 (function () {
   'use strict';
-  var CAL = 'https://calendly.com/salamandrradigital/evaluacion';
+  var CAL = 'https://api.leadconnectorhq.com/widget/bookings/evaluacion-salamandradigital';
   var ENDPOINT = '../enviar-estado.php';
   var FASES = [
     { k: 'inicio', n: 'Inicio', c: 'Inicio' },
