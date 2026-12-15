@@ -67,9 +67,9 @@ if (is_array($cfg) && !empty($cfg['ghl_token']) && !empty($cfg['ghl_location']) 
   // Teléfono en formato internacional (+57...). Un celular colombiano de 10 dígitos sin indicativo se completa con +57.
   $digitos = preg_replace('/\D/', '', $whatsapp);
   $tel = null;
-  if (str_starts_with(trim($whatsapp), '+') && strlen($digitos) >= 8) $tel = '+' . $digitos;
+  if (substr(trim($whatsapp), 0, 1) === '+' && strlen($digitos) >= 8) $tel = '+' . $digitos;
   elseif (strlen($digitos) === 10 && $digitos[0] === '3') $tel = '+57' . $digitos;
-  elseif (strlen($digitos) === 12 && str_starts_with($digitos, '57')) $tel = '+' . $digitos;
+  elseif (strlen($digitos) === 12 && substr($digitos, 0, 2) === '57') $tel = '+' . $digitos;
   $contacto = array_filter([
     'locationId' => (string)$cfg['ghl_location'],
     'firstName' => $partes[0] ?? $nombre,
