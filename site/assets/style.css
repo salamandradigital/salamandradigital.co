@@ -744,3 +744,5 @@ p { margin: 0 0 1em; }
 .seg__quien .seg__ej { justify-self: start; }
 .legal .seg__cta p { color: #D8DCE6; }
 .seg__form label > span, .seg__panel label > span, .seg__ajustes-in label > span { display: block; }
+.seg [aria-invalid=true] { border-color: var(--bad) !important; outline: 2px solid var(--bad); outline-offset: 1px; }
+.seg__error:not(:empty) { background: var(--bad-soft); border-radius: 10px; padding: 10px 14px; }

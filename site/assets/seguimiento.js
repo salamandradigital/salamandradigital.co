@@ -101,13 +101,19 @@
     f.addEventListener('submit', function (ev) {
       ev.preventDefault();
       var err = $('segErr'); err.textContent = '';
+      function falla(t, el) {
+        err.textContent = t;
+        if (el) { el.setAttribute('aria-invalid', 'true'); el.focus({ preventScroll: true }); }
+        err.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      Array.prototype.forEach.call(f.querySelectorAll('[aria-invalid]'), function (x) { x.removeAttribute('aria-invalid'); });
       var d = {
         nombre: $('anombre').value.trim(), correo: $('acorreo').value.trim(), negocio: $('anegocio').value.trim(),
         whatsapp: $('awhatsapp').value.trim(), autoriza: $('aconsent').checked, sitio_web: $('aweb').value
       };
-      if (!d.nombre) { err.textContent = 'Escribe tu nombre.'; $('anombre').focus(); return; }
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.correo)) { err.textContent = 'Revisa tu correo: así no podemos enviarte el acceso.'; $('acorreo').focus(); return; }
-      if (!d.autoriza) { err.textContent = 'Para darte acceso necesitamos tu autorización de datos.'; return; }
+      if (!d.nombre) { falla('Escribe tu nombre.', $('anombre')); return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.correo)) { falla('Revisa tu correo: así no podemos enviarte el acceso.', $('acorreo')); return; }
+      if (!d.autoriza) { falla('Falta marcar la casilla de autorización de datos, justo arriba del botón.', $('aconsent')); return; }
       var b = $('segEntrar'); b.disabled = true; b.textContent = 'Abriendo…';
       fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) })
         .then(function (r) { if (r.status === 429) throw new Error('lim'); if (!r.ok) throw new Error('srv'); return r.json(); })
@@ -118,9 +124,9 @@
         })
         .catch(function (e) {
           b.disabled = false; b.textContent = 'Abrir la herramienta';
-          err.textContent = e.message === 'lim'
+          falla(e.message === 'lim'
             ? 'Recibimos varios intentos seguidos. Espera unos minutos y vuelve a intentarlo.'
-            : 'No pudimos registrar tus datos. Revisa tu conexión e inténtalo de nuevo, o escríbenos a contacto@salamandradigital.co.';
+            : 'No pudimos registrar tus datos. Revisa tu conexión e inténtalo de nuevo, o escríbenos a contacto@salamandradigital.co.');
         });
     });
   }
