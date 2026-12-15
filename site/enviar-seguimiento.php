@@ -64,26 +64,42 @@ $cfg = is_file($cfgArchivo) ? (include $cfgArchivo) : [];
 $enGhl = false;
 if (is_array($cfg) && !empty($cfg['ghl_token']) && !empty($cfg['ghl_location']) && function_exists('curl_init')) {
   $partes = preg_split('/\s+/', $nombre, 2);
+  // Teléfono en formato internacional (+57...). Un celular colombiano de 10 dígitos sin indicativo se completa con +57.
+  $digitos = preg_replace('/\D/', '', $whatsapp);
+  $tel = null;
+  if (str_starts_with(trim($whatsapp), '+') && strlen($digitos) >= 8) $tel = '+' . $digitos;
+  elseif (strlen($digitos) === 10 && $digitos[0] === '3') $tel = '+57' . $digitos;
+  elseif (strlen($digitos) === 12 && str_starts_with($digitos, '57')) $tel = '+' . $digitos;
   $contacto = array_filter([
     'locationId' => (string)$cfg['ghl_location'],
     'firstName' => $partes[0] ?? $nombre,
     'lastName' => $partes[1] ?? null,
     'email' => (string)$correo,
-    'phone' => $whatsapp !== '' ? $whatsapp : null,
+    'phone' => $tel,
     'companyName' => $negocio !== '' ? $negocio : null,
     'source' => 'Web: Seguimiento de clientes',
     'tags' => ['plantilla', 'origen-web']
   ], fn($v) => $v !== null);
-  $ch = curl_init('https://services.leadconnectorhq.com/contacts/upsert');
-  curl_setopt_array($ch, [
-    CURLOPT_POST => true, CURLOPT_POSTFIELDS => json_encode($contacto), CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 8,
-    CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . $cfg['ghl_token'], 'Version: 2021-07-28', 'Content-Type: application/json', 'Accept: application/json']
-  ]);
-  $resp = curl_exec($ch);
-  $codigo = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-  curl_close($ch);
+  $ghl = function (array $datos) use ($cfg): array {
+    $ch = curl_init('https://services.leadconnectorhq.com/contacts/upsert');
+    curl_setopt_array($ch, [
+      CURLOPT_POST => true, CURLOPT_POSTFIELDS => json_encode($datos), CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 8,
+      CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . $cfg['ghl_token'], 'Version: 2021-07-28', 'Content-Type: application/json', 'Accept: application/json']
+    ]);
+    $resp = (string)curl_exec($ch);
+    $codigo = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+    return [$codigo, $resp];
+  };
+  [$codigo, $resp] = $ghl($contacto);
+  // Si falla con teléfono, reintenta sin él: el correo es lo que importa
+  if (($codigo < 200 || $codigo >= 300) && isset($contacto['phone'])) {
+    error_log('enviar-seguimiento: GHL rechazó con teléfono ' . $codigo . ' ' . substr($resp, 0, 300));
+    unset($contacto['phone']);
+    [$codigo, $resp] = $ghl($contacto);
+  }
   $enGhl = $codigo >= 200 && $codigo < 300;
-  if (!$enGhl) error_log('enviar-seguimiento: GHL respondió ' . $codigo . ' ' . substr((string)$resp, 0, 300));
+  if (!$enGhl) error_log('enviar-seguimiento: GHL respondió ' . $codigo . ' ' . substr($resp, 0, 300));
 }
 
 // 2. Correo al visitante con el acceso
